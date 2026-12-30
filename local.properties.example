@@ -1,0 +1,4 @@
+# Copy to local.properties, preserving Android Studio's sdk.dir if present.
+# Leave both blank for the offline-only build. Only public client configuration belongs here.
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
