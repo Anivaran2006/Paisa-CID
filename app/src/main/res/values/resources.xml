@@ -1,11 +1,11 @@
 <resources>
     <string name="app_name">PAISA CID</string>
-    <color name="paper">#F5EBD3</color>
-    <color name="cover">#101E1B</color>
+    <color name="paper">#10172A</color>
+    <color name="cover">#06080E</color>
     <style name="Theme.Paisa" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/cover</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#424E32</item>
+        <item name="android:colorAccent">#9CB2FF</item>
     </style>
 </resources>

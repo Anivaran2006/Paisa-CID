@@ -2,9 +2,23 @@
 
 ## Local ownership
 
-The app observes an immutable `Ledger` through `LedgerRepository.observe(owner)`. Each Room query includes the owner. The composite primary key combines the owner with either a transaction UUID or an ISO budget month. An account's pull cursor is also scoped to that owner. The guest casebook uses the reserved owner `local`, which the sync path rejects. Signing in does not copy guest transactions into an account.
+The app observes an immutable `Ledger` through `LedgerRepository.observe(owner)`. Each Room query includes the owner. The composite primary key combines the owner with either a transaction UUID or an ISO budget month. An account's pull cursor is also scoped to that owner. The device account uses the reserved owner `local` to retain older local entries. The sync path rejects that owner. Cloud sign-in does not copy device transactions.
 
 Room stores the database in Android app-private storage. The ledger has no additional application-level database encryption. Signing out leaves the owner's offline changes on the device for the next sign-in to that account. Clearing app storage or uninstalling removes local-only and unsynced changes. Exported CSV files are readable by anyone with access to their destination.
+
+## Splits and saved people
+
+Room keeps each owner's split records separate from the ledger. Recording a payment or receipt never creates a ledger entry. These three tables have distinct lifetimes.
+
+| Room table | Contents and ownership |
+| --- | --- |
+| `split_recipients` | The owner's saved people, keyed by owner and person ID. Normalized Indian mobile numbers are unique per owner. **Pay out** uses a saved UPI ID. **Collect** uses the payer's account email. |
+| `split_parts` | One active plan per owner on this installation. Each part stores its amount in paise, status, destination and a snapshot of the assigned person. Editing or removing a saved person leaves existing assignments intact. An empty `collectTo` identifies a payout. A collection uses one UPI ID for every part. |
+| `payment_requests` | The payer's local copy of each received share, keyed by owner and request UUID. Duplicate deliveries preserve the first amount, receiver and local review state. A fresh server check is required before starting payment. |
+
+The organizer's directory and active plan stay on the creating installation. **Assign & send** publishes only the plan UUID, receiving UPI ID and each assigned part's UUID, number, amount and normalized payer email. A phone number alone cannot route a cloud request. The backend binds each share to a verified account and returns only that payer's shares. Clearing an assigned collection marks the server plan as cancelled. The stored assignments remain in the database. See [collection requests](BACKEND.md#collection-requests) for the server contract.
+
+A saved QR image contains the receiving UPI ID and exact amount. Anyone with access to the file can read it. Clearing a split leaves exported images and completed bank transfers untouched.
 
 ## Amounts and dates
 
@@ -20,7 +34,7 @@ Room stores the database in Android app-private storage. The ledger has no addit
 
 Future anomaly detection, classification suggestions or forecasts can consume the same immutable snapshot in a separate domain component. Establish a minimum sample size and evaluate on held-out data before surfacing model output. Forecasts need chronological evaluation against a simple baseline. The current implementation makes no predictions and transmits no transactions to an external model.
 
-## Offline changes and synchronization
+## Offline ledger changes and synchronization
 
 1. A single Room transaction writes the new value, a fresh mutation UUID and the pending flag. Repeated offline changes to a key coalesce. Deletes retain a tombstone without the original payload. Undo restores the same UUID. An optional expected snapshot rejects stale editor saves and deletes.
 2. A sync pass pulls changes first, recovering server acknowledgements lost on an earlier attempt. Pages must arrive in strictly increasing revision order. Applying a page and advancing its owner cursor share a Room transaction. Invalid pages roll back. The client keeps requesting pages until it receives an empty one.
@@ -32,6 +46,6 @@ Network I/O runs outside database transactions. A failed request leaves the dura
 
 ## Maintenance
 
-The version 1 schema is exported in [app/schemas](../app/schemas). Database upgrades need explicit migrations that preserve pending rows, competing versions and cursors. The builder has no destructive migration fallback. See [backend setup](BACKEND.md) for the PostgreSQL migration, permissions and verification.
+Room schemas 1 through 4 are exported in [app/schemas](../app/schemas). The 3 → 4 auto-migration adds nullable email fields to saved people and assigned copies, sets `collectTo` to an empty string for existing payouts and creates `payment_requests`. Existing plans keep their destinations and review status. The builder has no destructive migration fallback. See [backend setup](BACKEND.md) for the two PostgreSQL migrations, permissions and verification.
 
 The JVM suites `FinanceTest` and `SynchronizationTest` exercise the calculations and reconciliation rules. The Android suite `LedgerRepositoryTest` uses in-memory Room and a fake paged server to verify account boundaries, interrupted writes, stale updates, conflicts, deletes and transactional rollback. `ConflictPanelTest` checks that an incoming version invalidates a pending deletion confirmation.

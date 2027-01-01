@@ -84,9 +84,18 @@ class AuthClientTest {
             tokens()
         }
         restarted.receiveCallback(link)
-        assertEquals(Account(owner, email), restarted.session.value)
+        assertNull(restarted.session.value)
+        assertNull(store.read(Record.SESSION))
         assertNull(store.read(Record.VERIFIER))
         expectRejection { restarted.receiveCallback(link) }
+    }
+
+    @Test fun immediatelyConfirmedSignupStillRequiresLogin() = runBlocking {
+        api.respond = { _, _, _, _ -> tokens() }
+        assertTrue(auth.signUp(email, password))
+        assertNull(auth.session.value)
+        assertNull(store.read(Record.SESSION))
+        signIn()
     }
 
     @Test fun recoveryBlocksLedgerUntilPasswordIsChanged() = runBlocking {

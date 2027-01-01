@@ -72,7 +72,9 @@ class AuthClient internal constructor(private val vault: SessionStore, private v
         if (action == "signup" && result.isNotBlank()) {
             val response = JSONObject(result)
             if (!response.isNull("access_token")) {
-                accept(Tokens.fromResponse(response))
+                // Signup can return tokens when confirmation is disabled. Require a separate login.
+                Tokens.fromResponse(response)
+                vault.clear(Record.VERIFIER)
                 return true
             }
         }
@@ -104,7 +106,8 @@ class AuthClient internal constructor(private val vault: SessionStore, private v
         if (!verified.account.email.equals(request.getString("email"), ignoreCase = true) ||
             tokens?.account?.id?.let { it != verified.account.id } == true
         ) throw CloudError(LINK_ERROR)
-        accept(verified)
+        if (verified.account.recovering) accept(verified)
+        else vault.clear(Record.VERIFIER)
     }
 
     suspend fun updatePassword(password: String) = serialized {

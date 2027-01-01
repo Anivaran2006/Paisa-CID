@@ -1,6 +1,7 @@
 package com.paisacid.app.core.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -81,10 +82,18 @@ interface LedgerDao {
     @Upsert suspend fun checkpoint(cursor: SyncCursor)
 }
 
-@Database(entities = [CaseItem::class, SyncCursor::class], version = 1, exportSchema = true)
+@Database(
+    entities = [CaseItem::class, SyncCursor::class, StoredPart::class, StoredRecipient::class, StoredRequest::class],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+    ],
+    exportSchema = true,
+)
 @TypeConverters(DateConverters::class)
 abstract class CaseDatabase : RoomDatabase() {
     abstract fun ledger(): LedgerDao
+    abstract fun splits(): SplitDao
 
     companion object {
         fun open(context: Context): CaseDatabase =

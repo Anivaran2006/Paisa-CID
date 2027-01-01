@@ -17,47 +17,51 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-val Ink = Color(0xFF24231D)
-val Cream = Color(0xFFFFF7E3)
-val Gold = Color(0xFFF7C35A)
-val Olive = Color(0xFF354A32)
-val Wax = Color(0xFF8F2934)
-val Cover = Color(0xFF101E1B)
-val Brass = Color(0xFFDBB371)
+val Ink = Color(0xFF070B17)
+val Frost = Color(0xFFF1F4FF)
+val Periwinkle = Color(0xFF9CB2FF)
+val Midnight = Color(0xFF10172A)
+val Cobalt = Color(0xFF334CC5)
+val Cover = Color(0xFF06080E)
+val Steel = Color(0xFF8499C6)
+val Mint = Color(0xFF68E4C0)
+val Coral = Color(0xFFFF829E)
 
 private val day = lightColorScheme(
-    primary = Olive, onPrimary = Cream, primaryContainer = Color(0xFFDEE3C9), onPrimaryContainer = Olive,
-    secondary = Wax, onSecondary = Cream, secondaryContainer = Color(0xFFFADDD0), onSecondaryContainer = Wax,
-    tertiary = Gold, onTertiary = Ink, background = Color(0xFFF4EBD7), onBackground = Ink,
-    surface = Color(0xFFFFFAEF), onSurface = Ink,
-    surfaceVariant = Color(0xFFEDE1CA), onSurfaceVariant = Color(0xFF595449),
-    outline = Color(0xFF7C7362), outlineVariant = Color(0xFFC9BFA9),
-    surfaceContainer = Color(0xFFF3EBD8), surfaceContainerLow = Cream,
-    surfaceContainerHigh = Color(0xFFF9F1DF), surfaceContainerHighest = Color(0xFFEDE3CF),
-    inverseSurface = Ink, inverseOnSurface = Cream, inversePrimary = Gold
+    primary = Cobalt, onPrimary = Color.White, primaryContainer = Color(0xFFDCE4FF), onPrimaryContainer = Midnight,
+    secondary = Color(0xFFB12452), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFDDE6), onSecondaryContainer = Color(0xFF690B2C),
+    tertiary = Periwinkle, onTertiary = Ink, background = Color(0xFFF0F3FC), onBackground = Ink,
+    surface = Color(0xFFFCFCFF), onSurface = Ink,
+    surfaceVariant = Color(0xFFE4EAF9), onSurfaceVariant = Color(0xFF45526B),
+    outline = Color(0xFF6C7894), outlineVariant = Color(0xFFC4CEE1),
+    surfaceContainer = Color(0xFFE8EDFB), surfaceContainerLow = Frost,
+    surfaceContainerHigh = Color(0xFFE3E9F7), surfaceContainerHighest = Color(0xFFD8E0F3),
+    inverseSurface = Midnight, inverseOnSurface = Frost, inversePrimary = Periwinkle
 )
 private val night = darkColorScheme(
-    primary = Color(0xFFC0DCA6), onPrimary = Ink, primaryContainer = Color(0xFF354E3C), onPrimaryContainer = Cream,
-    secondary = Color(0xFFFF9F8B), onSecondary = Ink,
-    secondaryContainer = Color(0xFF5E2C2B), onSecondaryContainer = Cream,
-    tertiary = Gold, onTertiary = Ink, background = Cover, onBackground = Cream,
-    surface = Color(0xFF1E332D), onSurface = Cream,
-    surfaceVariant = Color(0xFF314841), onSurfaceVariant = Color(0xFFD2D7C4),
-    outline = Color(0xFFA1AC98), outlineVariant = Color(0xFF516658),
-    surfaceContainer = Color(0xFF20362F), surfaceContainerLow = Color(0xFF172A26),
-    surfaceContainerHigh = Color(0xFF263E37), surfaceContainerHighest = Color(0xFF34493F),
-    inverseSurface = Cream, inverseOnSurface = Ink, inversePrimary = Wax
+    primary = Periwinkle, onPrimary = Ink, primaryContainer = Color(0xFF1F305F), onPrimaryContainer = Frost,
+    secondary = Coral, onSecondary = Ink,
+    secondaryContainer = Color(0xFF462037), onSecondaryContainer = Color(0xFFFFDFEC),
+    tertiary = Mint, onTertiary = Ink, background = Cover, onBackground = Frost,
+    surface = Color(0xFF101520), onSurface = Frost,
+    surfaceVariant = Color(0xFF1B2233), onSurfaceVariant = Color(0xFFAFBAD4),
+    outline = Color(0xFF7989AF), outlineVariant = Color(0xFF2B354E),
+    surfaceContainer = Color(0xFF111725), surfaceContainerLow = Color(0xFF0C101B),
+    surfaceContainerHigh = Color(0xFF171F32), surfaceContainerHighest = Color(0xFF232B40),
+    surfaceTint = Periwinkle, inverseSurface = Frost, inverseOnSurface = Ink, inversePrimary = Cobalt
 )
 
 private fun style(size: Int, line: Int, family: FontFamily, weight: FontWeight = FontWeight.Bold) =
-    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontFamily = family, fontWeight = weight)
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontFamily = family, fontWeight = weight,
+        letterSpacing = if (size >= 22) (-.025f * size).sp else 0.sp)
 private val type = Typography(
-    displayLarge = style(50, 56, FontFamily.Serif),
-    displayMedium = style(42, 49, FontFamily.Serif),
-    displaySmall = style(35, 42, FontFamily.Serif),
-    headlineLarge = style(30, 37, FontFamily.Serif),
-    headlineMedium = style(26, 32, FontFamily.Serif),
-    headlineSmall = style(22, 28, FontFamily.Serif),
+    displayLarge = style(50, 56, FontFamily.SansSerif, FontWeight.ExtraBold),
+    displayMedium = style(42, 49, FontFamily.SansSerif, FontWeight.ExtraBold),
+    displaySmall = style(35, 42, FontFamily.SansSerif, FontWeight.ExtraBold),
+    headlineLarge = style(30, 37, FontFamily.SansSerif, FontWeight.ExtraBold),
+    headlineMedium = style(26, 32, FontFamily.SansSerif, FontWeight.ExtraBold),
+    headlineSmall = style(22, 28, FontFamily.SansSerif, FontWeight.ExtraBold),
     titleLarge = style(20, 26, FontFamily.SansSerif),
     titleMedium = style(16, 22, FontFamily.SansSerif),
     titleSmall = style(14, 20, FontFamily.SansSerif),
@@ -82,7 +86,7 @@ fun CasebookTheme(dark: Boolean = false, content: @Composable () -> Unit) {
 
 @Composable
 fun Kicker(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    Text(text.uppercase(Locale.ROOT), modifier, color, style = type.labelSmall, letterSpacing = 1.sp)
+    Text(text.uppercase(Locale.ROOT), modifier, color, style = type.labelSmall, letterSpacing = 1.1.sp)
 }
 
 fun Modifier.grain() = drawWithCache {
@@ -92,8 +96,8 @@ fun Modifier.grain() = drawWithCache {
     val highlights = specks.take(2300)
     onDrawWithContent {
         drawContent()
-        drawPoints(specks, PointMode.Points, Ink.copy(alpha = 0.075f), 0.65.dp.toPx(), StrokeCap.Round)
-        drawPoints(highlights, PointMode.Points, Cream.copy(alpha = .07f), .55.dp.toPx(), StrokeCap.Round)
+        drawPoints(specks, PointMode.Points, Ink.copy(alpha = 0.045f), 0.65.dp.toPx(), StrokeCap.Round)
+        drawPoints(highlights, PointMode.Points, Frost.copy(alpha = .035f), .55.dp.toPx(), StrokeCap.Round)
     }
 }
 
@@ -104,7 +108,7 @@ fun Paper(
 ) {
     val paper = MaterialTheme.colorScheme.surface
     val dark = MaterialTheme.colorScheme.background == Cover
-    val ink = if (dark) Brass.copy(alpha = .58f) else Ink.copy(alpha = .84f)
+    val ink = MaterialTheme.colorScheme.outlineVariant
     Column(modifier.padding(end = 3.dp, bottom = 4.dp).drawWithCache {
         val w = size.width
         val h = size.height
@@ -121,7 +125,7 @@ fun Paper(
             close()
         }
         onDrawBehind {
-            translate(2.5.dp.toPx(), 3.dp.toPx()) { drawPath(shape, if (dark) Color(0xFF060F0C) else Ink.copy(alpha = .84f)) }
+            translate(2.5.dp.toPx(), 3.dp.toPx()) { drawPath(shape, if (dark) Color(0xFF020306) else Ink.copy(alpha = .1f)) }
             drawPath(shape, paper)
             drawPath(shape, ink, style = Stroke(1.dp.toPx()))
         }

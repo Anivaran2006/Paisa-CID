@@ -34,7 +34,6 @@ class AuthScreenTest {
                         submissions += Triple(screen, email, password)
                         if (screen == AuthMode.SIGNUP) screen = AuthMode.VERIFY
                     },
-                    onGuest = {},
                     onCancelRecovery = { screen = AuthMode.LOGIN }
                 )
             }

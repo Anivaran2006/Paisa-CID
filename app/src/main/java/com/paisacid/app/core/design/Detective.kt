@@ -14,10 +14,10 @@ import androidx.compose.ui.semantics.semantics
 enum class Mood { CURIOUS, HAPPY, SAD }
 
 // Original ink drawing. The hat, lapels, face and glass share a 200-unit artboard.
-private val skin = Color(0xFFDC945B)
-private val shade = Color(0xFFAC5937)
-private val coat = Color(0xFFC58741)
-private val hat = Color(0xFFA95E32)
+private val skin = Color(0xFFFFBB9C)
+private val shade = Color(0xFFD57A7B)
+private val coat = Color(0xFF42548F)
+private val hat = Color(0xFF2A345F)
 private val sketch = java.util.concurrent.ConcurrentHashMap<String, Path>()
 
 private fun DrawScope.pen(d: String, fill: Color? = null, width: Float = 3.2f, line: Color = Ink) {
@@ -36,13 +36,13 @@ fun Detective(modifier: Modifier = Modifier, mood: Mood = Mood.CURIOUS) {
         }
     }) {
         scale(size.minDimension / 200f, pivot = Offset.Zero) {
-            drawCircle(Gold, 79f, Offset(100f, 102f))
-            pen("M18 84L6 76 M23 74L15 62 M161 41L173 29 M169 51L188 45", width = 4f, line = Gold)
+            drawCircle(Color(0xFF718EFF), 79f, Offset(100f, 102f))
+            pen("M18 84L6 76 M23 74L15 62 M161 41L173 29 M169 51L188 45", width = 4f, line = Periwinkle)
             pen("M25 174Q35 132 69 133L125 133Q158 135 174 177Q113 207 25 174Z", coat)
-            pen("M73 119L115 119L131 143L93 189L62 146Z", Cream)
-            pen("M95 147L107 155L102 165L110 186L89 187L94 165L86 155Z", Wax, 2.8f)
-            pen("M94 146L72 162L61 132L124 128L119 162Z", Cream, 2.7f)
-            pen("M89 188L53 163L63 154L41 148L53 125L70 122Z M107 187L138 162L127 155L149 143L129 120L119 124Z", Color(0xFFE4AB60))
+            pen("M73 119L115 119L131 143L93 189L62 146Z", Frost)
+            pen("M95 147L107 155L102 165L110 186L89 187L94 165L86 155Z", Coral, 2.8f)
+            pen("M94 146L72 162L61 132L124 128L119 162Z", Frost, 2.7f)
+            pen("M89 188L53 163L63 154L41 148L53 125L70 122Z M107 187L138 162L127 155L149 143L129 120L119 124Z", Color(0xFF728DDB))
             pen("M51 152L60 147 M53 156L61 151 M58 164L66 157 M63 166L69 161 M68 169L73 164 M75 174L78 170", width = 1.4f)
             pen("M50 97Q30 68 49 46Q75 18 126 51Q161 70 138 109L65 121Z", Ink)
             pen("M55 86Q44 71 37 87Q32 106 53 111C63 140 80 149 102 144Q141 139 139 93L132 60L59 65Z", skin)
@@ -52,12 +52,12 @@ fun Detective(modifier: Modifier = Modifier, mood: Mood = Mood.CURIOUS) {
             pen("M71 85Q81 76 90 83 M110 81Q120 74 128 79", width = 5.4f)
             if (mood == Mood.HAPPY) {
                 pen("M74 99Q82 85 90 98 M111 97Q120 85 127 95", width = 4f)
-                pen("M84 121Q101 149 119 119Z", Cream)
+                pen("M84 121Q101 149 119 119Z", Frost)
             } else {
                 drawOval(Ink, Offset(79f, 90f), androidx.compose.ui.geometry.Size(8f, 13f))
                 drawOval(Ink, Offset(115f, 87f), androidx.compose.ui.geometry.Size(8f, 13f))
-                drawCircle(Cream, 1.7f, Offset(84f, 93f))
-                drawCircle(Cream, 1.7f, Offset(120f, 90f))
+                drawCircle(Frost, 1.7f, Offset(84f, 93f))
+                drawCircle(Frost, 1.7f, Offset(120f, 90f))
                 if (mood == Mood.SAD) {
                     pen("M82 101Q65 127 77 128Q90 127 82 101Z M123 101Q119 126 131 123Q139 118 123 101Z", Color(0xFF93D7E6), 2f)
                     pen("M93 134Q101 126 110 133", width = 3.2f)
@@ -70,15 +70,15 @@ fun Detective(modifier: Modifier = Modifier, mood: Mood = Mood.CURIOUS) {
             pen("M37 69C42 45 38 29 57 22C67 18 74 23 84 19C120 3 125 30 139 54L143 66L42 79Z", hat)
             pen("M52 52C53 31 55 28 75 30Q64 30 64 50Z M91 24Q112 15 120 41Q106 26 91 24", coat, 0f)
             pen("M61 31Q80 32 92 26 M111 32L116 41 M106 35L110 42 M102 38L104 43", width = 2f)
-            pen("M39 58Q85 43 136 49L142 63L37 75Z", Olive)
-            pen("M20 82Q15 69 73 61C125 54 159 55 167 65Q172 72 139 71Q94 71 52 82Q24 90 20 82Z", Color(0xFFD09048))
+            pen("M39 58Q85 43 136 49L142 63L37 75Z", Color(0xFF9ACAFD))
+            pen("M20 82Q15 69 73 61C125 54 159 55 167 65Q172 72 139 71Q94 71 52 82Q24 90 20 82Z", Color(0xFF5D75BB))
             pen("M30 79Q72 63 147 66 M51 62L53 69 M56 61L58 67 M61 60L63 65", width = 1.6f)
             // Magnifier, fist, sleeve
-            pen("M146 131L155 126L184 166Q184 175 173 175Z", Wax)
-            drawCircle(Cream, 30f, Offset(149f, 107f))
+            pen("M146 131L155 126L184 166Q184 175 173 175Z", Cobalt)
+            drawCircle(Frost, 30f, Offset(149f, 107f))
             drawCircle(Ink, 30f, Offset(149f, 107f), style = Stroke(4f))
             coin(Offset(149f, 107f), 24f)
-            pen("M134 102Q135 95 144 92", width = 4f, line = Cream)
+            pen("M134 102Q135 95 144 92", width = 4f, line = Frost)
             pen("M136 180L143 155L169 157L174 177L162 184Z", coat)
             pen("M143 158L140 149Q138 143 147 140L156 136Q167 133 169 141L177 154Q176 163 166 165L155 166Z", skin)
             pen("M149 146L157 142 M153 152L162 147 M158 158L166 153", width = 2.6f)
@@ -89,7 +89,7 @@ fun Detective(modifier: Modifier = Modifier, mood: Mood = Mood.CURIOUS) {
 fun DrawScope.coin(center: Offset, radius: Float) {
     translate(center.x - radius, center.y - radius) {
         scale(radius / 24f, pivot = Offset.Zero) {
-            drawCircle(Gold, 24f, Offset(24f, 24f))
+            drawCircle(Color(0xFF98E7FF), 24f, Offset(24f, 24f))
             drawCircle(Ink, 24f, Offset(24f, 24f), style = Stroke(2.5f))
             drawCircle(hat, 19f, Offset(24f, 24f), style = Stroke(1.3f))
             pen("M16 13H33 M16 19H32 M19 13Q27 13 27 20Q26 26 17 26L29 37", width = 3.8f)

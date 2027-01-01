@@ -1,0 +1,349 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "e232987889dac6b013868aba6c6e898f",
+    "entities": [
+      {
+        "tableName": "case_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`owner` TEXT NOT NULL, `itemKey` TEXT NOT NULL, `firstSeen` INTEGER NOT NULL, `pending` INTEGER NOT NULL, `sentMutation` TEXT, `limitPaise` INTEGER, `deleted` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `mutation` TEXT NOT NULL, `entry_id` TEXT, `entry_kind` TEXT, `entry_amountPaise` INTEGER, `entry_date` TEXT, `entry_category` TEXT, `entry_payment` TEXT, `entry_source` TEXT, `entry_note` TEXT, `remote_limitPaise` INTEGER, `remote_deleted` INTEGER, `remote_revision` INTEGER, `remote_mutation` TEXT, `remote_entry_id` TEXT, `remote_entry_kind` TEXT, `remote_entry_amountPaise` INTEGER, `remote_entry_date` TEXT, `remote_entry_category` TEXT, `remote_entry_payment` TEXT, `remote_entry_source` TEXT, `remote_entry_note` TEXT, PRIMARY KEY(`owner`, `itemKey`))",
+        "fields": [
+          {
+            "fieldPath": "owner",
+            "columnName": "owner",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemKey",
+            "columnName": "itemKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeen",
+            "columnName": "firstSeen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pending",
+            "columnName": "pending",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sentMutation",
+            "columnName": "sentMutation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.limitPaise",
+            "columnName": "limitPaise",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "local.deleted",
+            "columnName": "deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "local.revision",
+            "columnName": "revision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "local.mutation",
+            "columnName": "mutation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "local.entry.id",
+            "columnName": "entry_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.kind",
+            "columnName": "entry_kind",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.amountPaise",
+            "columnName": "entry_amountPaise",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "local.entry.date",
+            "columnName": "entry_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.category",
+            "columnName": "entry_category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.payment",
+            "columnName": "entry_payment",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.source",
+            "columnName": "entry_source",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "local.entry.note",
+            "columnName": "entry_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.limitPaise",
+            "columnName": "remote_limitPaise",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conflict.deleted",
+            "columnName": "remote_deleted",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conflict.revision",
+            "columnName": "remote_revision",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conflict.mutation",
+            "columnName": "remote_mutation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.id",
+            "columnName": "remote_entry_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.kind",
+            "columnName": "remote_entry_kind",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.amountPaise",
+            "columnName": "remote_entry_amountPaise",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conflict.entry.date",
+            "columnName": "remote_entry_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.category",
+            "columnName": "remote_entry_category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.payment",
+            "columnName": "remote_entry_payment",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.source",
+            "columnName": "remote_entry_source",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conflict.entry.note",
+            "columnName": "remote_entry_note",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "owner",
+            "itemKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_case_items_owner_pending",
+            "unique": false,
+            "columnNames": [
+              "owner",
+              "pending"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_case_items_owner_pending` ON `${TABLE_NAME}` (`owner`, `pending`)"
+          },
+          {
+            "name": "index_case_items_owner_entry_date_firstSeen",
+            "unique": false,
+            "columnNames": [
+              "owner",
+              "entry_date",
+              "firstSeen"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_case_items_owner_entry_date_firstSeen` ON `${TABLE_NAME}` (`owner`, `entry_date`, `firstSeen`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_cursors",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`owner` TEXT NOT NULL, `revision` INTEGER NOT NULL, PRIMARY KEY(`owner`))",
+        "fields": [
+          {
+            "fieldPath": "owner",
+            "columnName": "owner",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revision",
+            "columnName": "revision",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "owner"
+          ]
+        }
+      },
+      {
+        "tableName": "split_parts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`owner` TEXT NOT NULL, `planId` TEXT NOT NULL, `partNumber` INTEGER NOT NULL, `paise` INTEGER NOT NULL, `receiver` TEXT NOT NULL, `status` TEXT NOT NULL, `recipient_id` TEXT, `recipient_name` TEXT, `recipient_mobile` TEXT, `recipient_upiId` TEXT, PRIMARY KEY(`owner`, `partNumber`))",
+        "fields": [
+          {
+            "fieldPath": "owner",
+            "columnName": "owner",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planId",
+            "columnName": "planId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partNumber",
+            "columnName": "partNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paise",
+            "columnName": "paise",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receiver",
+            "columnName": "receiver",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recipient.id",
+            "columnName": "recipient_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recipient.name",
+            "columnName": "recipient_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recipient.mobile",
+            "columnName": "recipient_mobile",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "recipient.upiId",
+            "columnName": "recipient_upiId",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "owner",
+            "partNumber"
+          ]
+        }
+      },
+      {
+        "tableName": "split_recipients",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`owner` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `mobile` TEXT NOT NULL, `upiId` TEXT NOT NULL, PRIMARY KEY(`owner`, `id`))",
+        "fields": [
+          {
+            "fieldPath": "owner",
+            "columnName": "owner",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details.id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details.name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details.mobile",
+            "columnName": "mobile",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details.upiId",
+            "columnName": "upiId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "owner",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_split_recipients_owner_mobile",
+            "unique": true,
+            "columnNames": [
+              "owner",
+              "mobile"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_split_recipients_owner_mobile` ON `${TABLE_NAME}` (`owner`, `mobile`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e232987889dac6b013868aba6c6e898f')"
+    ]
+  }
+}

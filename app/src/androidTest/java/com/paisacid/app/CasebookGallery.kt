@@ -2,8 +2,10 @@ package com.paisacid.app
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.util.AtomicFile
 import androidx.core.view.drawToBitmap
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -15,6 +17,7 @@ import com.paisacid.app.core.model.Kind
 import com.paisacid.app.core.model.Ledger
 import com.paisacid.app.core.model.Payment
 import com.paisacid.app.data.LedgerRepository
+import com.paisacid.app.domain.Recipient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -43,14 +46,24 @@ class CasebookGallery {
         check(BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish"))
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as CasebookApp
         val services = runBlocking { app.graph.await() }
-        check(!services.auth.configured && services.auth.session.value == null)
+        check(services.auth.session.value == null)
         check(app.noBackupFilesDir.listFiles().orEmpty().none { it.name.startsWith("paisa-") })
         val repo = services.repo
         val owner = LedgerRepository.LOCAL
         check(runBlocking { repo.observe(owner).first() } == Ledger()) { "Use an empty local casebook." }
+        check(runBlocking { services.splits.observe(owner).first() } == null) { "Use an empty split list." }
+        check(runBlocking { services.splits.recipients(owner).first() }.isEmpty()) { "Use an empty directory." }
+        val people = listOf(
+            Recipient("", "Aarav", "+919000000001", "aarav@example"),
+            Recipient("", "Meera", "+919000000002", "meera@example"),
+            Recipient("", "Riya", "+919000000003", "riya@example")
+        )
+        var samplePlan: String? = null
         val folder = File(app.cacheDir, "gallery").apply { check(isDirectory || mkdirs()) }
         val prefs = services.prefs
-        val prior = listOf("guest", "dark", "motion").associateWith { prefs.all[it] as? Boolean }
+        val prior = listOf("dark", "motion").associateWith { prefs.all[it] as? Boolean }
+        val address = "detective@example.com"
+        val password = UUID.randomUUID().toString()
         val today = LocalDate.now()
         val month = YearMonth.from(today)
         val samples = sampleEntries(today)
@@ -66,7 +79,7 @@ class CasebookGallery {
         }
 
         try {
-            prefs.edit().putBoolean("guest", false).putBoolean("dark", true)
+            prefs.edit().putBoolean("dark", true)
                 .putBoolean("motion", false).apply()
             runBlocking {
                 samples.forEach { repo.save(owner, it) }
@@ -74,9 +87,21 @@ class CasebookGallery {
             }
             val add = hasText("Add expense", substring = true, ignoreCase = true) and hasClickAction()
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                val open = await(hasText("Open local casebook"))
+                if (services.auth.configured) {
+                    await(hasTestTag("switch_storage"))
+                    scenario.save("cloud")
+                    await(hasTestTag("switch_storage")).performScrollTo().performClick()
+                }
+                await(hasTestTag("auth_confirm"))
                 scenario.save("welcome")
-                open.performScrollTo().performClick()
+                await(hasTestTag("auth_email")).performTextReplacement(address)
+                await(hasTestTag("auth_password")).performTextReplacement(password)
+                await(hasTestTag("auth_confirm")).performTextReplacement(password)
+                await(hasTestTag("auth_submit") and isEnabled()).performSemanticsAction(SemanticsActions.OnClick)
+                await(hasText("Welcome back"))
+                scenario.save("login")
+                await(hasTestTag("auth_password")).performTextReplacement(password)
+                await(hasTestTag("auth_submit") and isEnabled()).performSemanticsAction(SemanticsActions.OnClick)
                 await(add)
                 scenario.save("home")
                 tab("Reports")
@@ -87,6 +112,38 @@ class CasebookGallery {
                 scenario.save("history")
                 tab("Budget")
                 scenario.save("budget")
+                tab("Split")
+                await(hasTestTag("splitTotal")).performTextReplacement("1000")
+                await(hasTestTag("splitCount")).performImeAction()
+                compose.waitUntil(20_000) {
+                    var hidden = false
+                    scenario.onActivity { activity ->
+                        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(activity.window.decorView)
+                        hidden = insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) != true
+                    }
+                    hidden
+                }
+                await(hasTestTag("splitPeople")).performScrollTo()
+                await(hasTestTag("splitCreate")).assertIsEnabled()
+                scenario.save("split")
+                runBlocking {
+                    val splits = services.splits
+                    people.forEach { splits.saveRecipient(owner, it) }
+                    splits.create(owner, 100_000, 3)
+                    val plan = requireNotNull(splits.observe(owner).first())
+                    samplePlan = plan.id
+                    val ids = splits.recipients(owner).first().map { it.id }
+                    splits.assign(owner, plan.id, listOf(1, 2, 3), ids)
+                }
+                await(hasText("Aarav", substring = true))
+                scenario.save("people")
+                await(hasTestTag("splitPart1")).performSemanticsAction(SemanticsActions.OnClick)
+                await(hasTestTag("splitQr") and isEnabled()).performSemanticsAction(SemanticsActions.OnClick)
+                await(hasTestTag("paymentQr")).performScrollTo()
+                scenario.save("qr")
+                await(hasTestTag("splitUnpaid") and isEnabled()).performSemanticsAction(SemanticsActions.OnClick)
+                await(hasTestTag("splitList")).performScrollToNode(hasTestTag("splitClear"))
+                await(hasTestTag("splitClear") and isEnabled())
                 tab("Home")
                 await(add).performScrollTo().performClick()
                 await(hasTestTag("entry_amount"))
@@ -95,7 +152,7 @@ class CasebookGallery {
             prefs.edit().putBoolean("dark", false).apply()
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 await(add)
-                scenario.save("ivory")
+                scenario.save("light")
             }
         } finally {
             val editor = prefs.edit()
@@ -103,8 +160,21 @@ class CasebookGallery {
                 if (value == null) editor.remove(key) else editor.putBoolean(key, value)
             }
             editor.apply()
+            if (services.device.email == address) {
+                AtomicFile(File(app.noBackupFilesDir, "paisa-device-account.v1")).delete()
+            }
             // Only remove unchanged entries created for this invocation, even after a partial run.
             runBlocking {
+                val splits = services.splits
+                if (samplePlan != null && splits.observe(owner).first()?.id == samplePlan) {
+                    splits.observe(owner).first()?.parts?.firstOrNull {
+                        it.status == com.paisacid.app.domain.PartStatus.REVIEW
+                    }?.let { splits.resolve(owner, requireNotNull(samplePlan), it.index, false) }
+                    splits.clear(owner, requireNotNull(samplePlan))
+                }
+                splits.recipients(owner).first().filter { it.copy(id = "") in people }.forEach {
+                    splits.deleteRecipient(owner, it.id)
+                }
                 val current = repo.observe(owner).first()
                 current.entries.filter { it in samples }.forEach { repo.delete(owner, it.id, it) }
                 if (current.budgets[month] == limit) repo.setBudget(owner, month, null)
@@ -119,7 +189,7 @@ class CasebookGallery {
     }
 
     private fun await(matcher: SemanticsMatcher): SemanticsNodeInteraction {
-        compose.waitUntil(timeoutMillis = 45_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1 }
+        compose.waitUntil(timeoutMillis = 90_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1 }
         return compose.onNode(matcher)
     }
 

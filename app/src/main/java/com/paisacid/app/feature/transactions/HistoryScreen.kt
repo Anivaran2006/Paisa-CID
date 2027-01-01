@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -83,18 +82,18 @@ fun HistoryScreen(
             item("filters") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Kicker("Transaction archive", color = colors.secondary)
                         Text("History", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                     }
                     FilledIconButton(onClick = onAdd, modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(5.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Gold, contentColor = Ink)) {
+                        shape = RoundedCornerShape(14.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Periwinkle, contentColor = Ink)) {
                         Icon(Icons.Outlined.Add, "Add expense", Modifier.size(28.dp))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = query,
+                    shape = RoundedCornerShape(13.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = colors.surface, unfocusedContainerColor = colors.surface,
                         unfocusedBorderColor = colors.outlineVariant
@@ -147,8 +146,8 @@ fun HistoryScreen(
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Tap an entry to edit", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
-                        FileStamp(if (entries.size == 1) "1 entry" else "${entries.size} entries",
-                            color = if (colors.background == Cover) Brass else Olive)
+                        Text(if (entries.size == 1) "1 entry" else "${entries.size} entries",
+                            color = colors.primary, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -161,16 +160,7 @@ fun HistoryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(Modifier.rotate(-3f)) {
-                            Paper {
-                                Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Detective(Modifier.size(120.dp))
-                                    FileStamp(if (filtered) "No match" else "New case")
-                                }
-                            }
-                            PaperClip(Modifier.align(Alignment.TopEnd).offset((-16).dp, (-7).dp).width(14.dp))
-                        }
+                        Detective(Modifier.size(146.dp))
                         Text(
                             if (filtered) "No matching clues" else "No entries yet",
                             style = MaterialTheme.typography.headlineSmall
@@ -178,7 +168,7 @@ fun HistoryScreen(
                         if (filtered) {
                             Text("Try a different date, category or search.")
                         } else {
-                            Button(onClick = onAdd, shape = RoundedCornerShape(6.dp)) { Text("Add expense") }
+                            Button(onClick = onAdd, shape = RoundedCornerShape(14.dp)) { Text("Add expense") }
                         }
                     }
                 }
@@ -195,9 +185,9 @@ fun HistoryScreen(
                             else -> ""
                         }
                         Kicker(prefix + calendarFormat.format(date), Modifier.semantics { heading() },
-                            color = if (colors.background == Cover) Gold else colors.primary)
+                            color = colors.primary)
                         Spacer(Modifier.width(12.dp))
-                        Perforation(Modifier.weight(1f))
+                        HorizontalDivider(Modifier.weight(1f), color = colors.outlineVariant.copy(.45f))
                     }
                 }
                 items(dayEntries, key = { it.id }, contentType = { "entry" }) { entry ->
@@ -248,7 +238,7 @@ private fun FilterMenu(
             onClick = { focus.clearFocus(); expanded = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             contentPadding = PaddingValues(6.dp),
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurface)
         ) {
@@ -275,15 +265,15 @@ private fun HistoryRow(entry: Entry, stackAmount: Boolean, onEdit: () -> Unit, o
     val income = entry.kind == Kind.INCOME
     val amount = (if (income) "+" else "−") + money(entry.amountPaise)
     val colors = MaterialTheme.colorScheme
-    val ink = if (income) colors.primary else colors.secondary
+    val ink = if (income && colors.background == Cover) Mint else if (income) colors.primary else colors.secondary
     val stacked = stackAmount || amount.length > 13
-    Paper(Modifier.fillMaxWidth().padding(top = 9.dp), receipt = true) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Edit $title", onClick = onEdit)
-                .padding(start = 12.dp, end = 2.dp, top = 12.dp, bottom = 14.dp),
+                .padding(vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CategoryTile(entry.category, Modifier.size(36.dp))
+            CategoryTile(entry.category, Modifier.size(42.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
@@ -292,7 +282,8 @@ private fun HistoryRow(entry: Entry, stackAmount: Boolean, onEdit: () -> Unit, o
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
                 val method = entry.payment?.label?.let { " · $it" }.orEmpty()
-                Kicker(entry.kind.label + method, Modifier.padding(top = 4.dp), ink)
+                Text(entry.kind.label + method, Modifier.padding(top = 3.dp), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
                 if (stacked) Text(amount, style = MaterialTheme.typography.titleMedium, color = ink)
             }
             if (!stacked) {
@@ -304,6 +295,7 @@ private fun HistoryRow(entry: Entry, stackAmount: Boolean, onEdit: () -> Unit, o
                 Icon(Icons.Outlined.DeleteOutline, "Delete $title $amount", tint = colors.onSurfaceVariant)
             }
         }
+        HorizontalDivider(Modifier.padding(start = 54.dp), color = colors.outlineVariant.copy(.5f))
     }
 }
 

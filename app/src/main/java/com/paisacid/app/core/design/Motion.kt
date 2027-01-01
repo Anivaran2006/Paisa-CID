@@ -101,7 +101,7 @@ fun Reaction(event: Feedback) {
                     val y = t * t * 1.5f - (i % 5) * .115f
                     val pos = Offset((x + .05f * sin(12 * t + i)) * size.width, y * size.height)
                     rotate(i * 51f + t * 330f, pos) {
-                        drawLine(listOf(Gold, Wax, Cream, Olive)[i % 4], pos, pos + Offset(0f, 10.dp.toPx()), 5.dp.toPx())
+                        drawLine(listOf(Periwinkle, Coral, Frost, Mint)[i % 4], pos, pos + Offset(0f, 10.dp.toPx()), 5.dp.toPx())
                     }
                 }
             }

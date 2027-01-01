@@ -3,6 +3,7 @@ package com.paisacid.app
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.runtime.*
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.paisacid.app.core.model.Entry
@@ -26,16 +27,21 @@ sealed interface Feedback {
     data object Celebrate : Feedback
 }
 
-enum class Page { HOME, HISTORY, REPORTS, BUDGET, SETTINGS }
+enum class Page { HOME, HISTORY, SPLIT, REPORTS, BUDGET, SETTINGS }
 
-class LedgerModel(private val services: Services, val owner: String) : ViewModel() {
+class LedgerModel(
+    private val services: Services,
+    val owner: String,
+    private val savedState: SavedStateHandle
+) : ViewModel() {
     private val repo = services.repo
     private val today = MutableStateFlow(LocalDate.now())
     private val month = MutableStateFlow<YearMonth?>(null)
     private val changes = Channel<Feedback>(Channel.BUFFERED)
     val feedback = changes.receiveAsFlow()
     val sync = services.status(owner)
-    var page by mutableStateOf(Page.HOME)
+    // Android may reclaim the activity's process while the user is in their UPI app.
+    var page by mutableStateOf(Page.entries.firstOrNull { it.name == savedState.get<String>("page") } ?: Page.HOME)
         private set
     var editor by mutableStateOf<Kind?>(null)
         private set
@@ -65,6 +71,7 @@ class LedgerModel(private val services: Services, val owner: String) : ViewModel
 
     fun navigate(destination: Page) {
         page = destination
+        savedState["page"] = destination.name
         dismissEditor()
     }
 

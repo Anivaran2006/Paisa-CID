@@ -7,7 +7,10 @@ import com.paisacid.app.core.database.CaseDatabase
 import com.paisacid.app.core.network.AuthClient
 import com.paisacid.app.core.network.CloudClient
 import com.paisacid.app.core.network.CloudError
+import com.paisacid.app.core.network.DeviceAccount
+import com.paisacid.app.core.network.SupabasePayments
 import com.paisacid.app.data.LedgerRepository
+import com.paisacid.app.data.SplitRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.IOException
@@ -22,8 +25,12 @@ enum class SyncState { WAITING, ACTIVE, SYNCED, RETRYING, FAILED }
 
 class Services(private val context: Context) {
     val auth = AuthClient(context)
+    val device = DeviceAccount(context)
     val cloud = CloudClient(auth)
-    val repo = LedgerRepository(CaseDatabase.open(context))
+    internal val requests = if (auth.configured) SupabasePayments(auth) else null
+    private val database = CaseDatabase.open(context)
+    val repo = LedgerRepository(database)
+    val splits = SplitRepository(database)
     val prefs = context.getSharedPreferences("casebook", Context.MODE_PRIVATE)
     private val jobs by lazy { WorkManager.getInstance(context) }
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()

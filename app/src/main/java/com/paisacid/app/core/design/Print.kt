@@ -35,10 +35,10 @@ fun Modifier.crosshatch() = drawWithCache {
     }
 }
 
-/** A dark woven cover or faint quadrille paper under the loose leaves. */
+/** A subtle drafting grid under the screen content. */
 fun Modifier.bookTexture(dark: Boolean) = drawWithCache {
     val grid = Path()
-    val cell = 22.dp.toPx()
+    val cell = 28.dp.toPx()
     var x = 0f
     while (x < size.width) {
         grid.moveTo(x, 0f)
@@ -52,50 +52,6 @@ fun Modifier.bookTexture(dark: Boolean) = drawWithCache {
         y += cell
     }
     onDrawBehind {
-        drawPath(grid, if (dark) Cream.copy(.033f) else Ink.copy(.04f), style = Stroke(.6.dp.toPx()))
-    }
-}
-
-/** Two inset tooling lines with a pressed brass diamond in each corner. */
-fun Modifier.tooling(color: Color = Brass) = drawWithCache {
-    val inset = 5.dp.toPx()
-    val corner = 12.dp.toPx()
-    val diamond = Path().apply {
-        moveTo(0f, -inset * .6f)
-        lineTo(inset * .6f, 0f)
-        lineTo(0f, inset * .6f)
-        lineTo(-inset * .6f, 0f)
-        close()
-    }
-    onDrawWithContent {
-        drawContent()
-        drawRect(color.copy(alpha = .65f), style = Stroke(1.4.dp.toPx()))
-        drawRect(color.copy(alpha = .45f), Offset(inset, inset),
-            Size((size.width - 2 * inset).coerceAtLeast(0f), (size.height - 2 * inset).coerceAtLeast(0f)),
-            style = Stroke(.6.dp.toPx()))
-        repeat(4) { i ->
-            val left = if (i % 2 == 0) inset else size.width - inset
-            val top = if (i < 2) inset else size.height - inset
-            translate(left, top) {
-                drawPath(diamond, color)
-                drawLine(color, Offset.Zero, Offset(if (i % 2 == 0) corner else -corner, 0f), 1.4.dp.toPx())
-                drawLine(color, Offset.Zero, Offset(0f, if (i < 2) corner else -corner), 1.4.dp.toPx())
-            }
-        }
-    }
-}
-
-@Composable
-fun CoinSeal(modifier: Modifier = Modifier) {
-    Canvas(modifier.aspectRatio(1f)) {
-        val r = size.minDimension * .46f
-        drawCircle(Wax, r, center)
-        drawCircle(Brass, r, center, style = Stroke(1.dp.toPx()))
-        repeat(24) {
-            rotate(it * 15f) {
-                drawLine(Cream, center + Offset(0f, r * .84f), center + Offset(0f, r * .95f), .7.dp.toPx())
-            }
-        }
-        coin(center, r * .77f)
+        drawPath(grid, if (dark) Frost.copy(.018f) else Ink.copy(.025f), style = Stroke(.6.dp.toPx()))
     }
 }

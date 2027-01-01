@@ -15,16 +15,20 @@ import kotlinx.coroutines.flow.collectLatest
 class SessionModel(private val services: Services) : ViewModel() {
     private val prefs = services.prefs
     private val auth = services.auth
-    val configured = auth.configured
+    val cloudAvailable = auth.configured
     var account by mutableStateOf(auth.session.value)
         private set
-    var guest by mutableStateOf(account == null && prefs.getBoolean("guest", false))
+    private val device = services.device
+    // A cloud session always wins. Only a prior device login can reopen the legacy local ledger.
+    private var unlocked by mutableStateOf(account == null && device.signedIn)
+    var configured by mutableStateOf(cloudAvailable && !unlocked)
         private set
+    val registeredEmail get() = if (configured) null else device.email
     val owner: String?
         get() = when {
             account?.recovering == true -> null
             account != null -> account?.id
-            guest -> LedgerRepository.LOCAL
+            !configured && unlocked -> LedgerRepository.LOCAL
             else -> null
         }
     var dark by mutableStateOf(prefs.getBoolean("dark", true))
@@ -33,7 +37,11 @@ class SessionModel(private val services: Services) : ViewModel() {
         private set
     var sound by mutableStateOf(prefs.getBoolean("sound", false))
         private set
-    var mode by mutableStateOf(if (account?.recovering == true) AuthMode.RECOVER else AuthMode.LOGIN)
+    var mode by mutableStateOf(when {
+        account?.recovering == true -> AuthMode.RECOVER
+        registeredEmail != null || (configured && prefs.getBoolean("cloudProfile", false)) -> AuthMode.LOGIN
+        else -> AuthMode.SIGNUP
+    })
         private set
     var busy by mutableStateOf(false)
         private set
@@ -48,7 +56,9 @@ class SessionModel(private val services: Services) : ViewModel() {
                 val previous = account
                 account = next
                 if (next != null) {
-                    storeGuest(false)
+                    configured = true
+                    unlocked = false
+                    prefs.edit { putBoolean("cloudProfile", true) }
                     switch(if (next.recovering) AuthMode.RECOVER else AuthMode.LOGIN)
                     if (!next.recovering) services.schedule(next.id)
                 } else if (previous != null) {
@@ -63,13 +73,18 @@ class SessionModel(private val services: Services) : ViewModel() {
     fun setDarkMode(value: Boolean) { dark = value; prefs.edit { putBoolean("dark", value) } }
     fun setAnimations(value: Boolean) { motion = value; prefs.edit { putBoolean("motion", value) } }
     fun setEffects(value: Boolean) { sound = value; prefs.edit { putBoolean("sound", value) } }
-    private fun storeGuest(value: Boolean) { guest = value; prefs.edit { putBoolean("guest", value) } }
-    fun local() { if (!busy && account == null) storeGuest(true) }
 
     fun switch(newMode: AuthMode) {
         mode = newMode
         error = null
         message = null
+    }
+
+    fun switchStorage() {
+        if (busy || !cloudAvailable || account != null || unlocked) return
+        configured = !configured
+        val returning = if (configured) prefs.getBoolean("cloudProfile", false) else device.email != null
+        switch(if (returning) AuthMode.LOGIN else AuthMode.SIGNUP)
     }
 
     private fun runAction(block: suspend () -> Unit) {
@@ -94,9 +109,33 @@ class SessionModel(private val services: Services) : ViewModel() {
     }
 
     fun submit(email: String, password: String) = runAction {
+        if (!configured) {
+            try {
+                when (mode) {
+                    AuthMode.SIGNUP -> {
+                        device.register(email, password)
+                        switch(AuthMode.LOGIN)
+                        message = "Account created. Enter your password to log in."
+                    }
+                    AuthMode.LOGIN -> {
+                        device.login(email, password)
+                        unlocked = true
+                    }
+                    else -> switch(AuthMode.LOGIN)
+                }
+            } catch (e: IllegalArgumentException) {
+                error = e.message
+            }
+            return@runAction
+        }
         when (mode) {
             AuthMode.LOGIN -> auth.signIn(email, password)
-            AuthMode.SIGNUP -> if (!auth.signUp(email, password)) switch(AuthMode.VERIFY)
+            AuthMode.SIGNUP -> {
+                val confirmed = auth.signUp(email, password)
+                prefs.edit { putBoolean("cloudProfile", true) }
+                switch(if (confirmed) AuthMode.LOGIN else AuthMode.VERIFY)
+                if (confirmed) message = "Account created. Log in to continue."
+            }
             AuthMode.VERIFY -> {
                 auth.resendVerification(email)
                 message = "Check your email for a fresh verification link."
@@ -111,8 +150,15 @@ class SessionModel(private val services: Services) : ViewModel() {
     }
 
     fun link(uri: Uri) {
-        if (configured && uri.scheme == "paisacid" && uri.host == "auth" && uri.path == "/callback") {
-            runAction { auth.handleLink(uri) }
+        if (cloudAvailable && !unlocked && uri.scheme == "paisacid" && uri.host == "auth" && uri.path == "/callback") {
+            runAction {
+                auth.handleLink(uri)
+                if (auth.session.value == null) {
+                    configured = true
+                    switch(AuthMode.LOGIN)
+                    message = "Email verified. Log in to continue."
+                }
+            }
         }
     }
 
@@ -121,10 +167,13 @@ class SessionModel(private val services: Services) : ViewModel() {
         message = "Open the password reset email on this device."
     }
 
-    fun signOut() {
-        if (guest) {
+    fun signOut() = runAction {
+        if (configured) {
+            auth.signOut()
+        } else {
+            device.logout()
+            unlocked = false
             switch(AuthMode.LOGIN)
-            storeGuest(false)
-        } else runAction { auth.signOut() }
+        }
     }
 }

@@ -1,9 +1,7 @@
 package com.paisacid.app.feature.transactions
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.rememberScrollState
@@ -18,12 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -103,7 +96,7 @@ fun EntryScreen(
     val invalid = validationError(draft)
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxSize().crosshatch().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(Modifier.widthIn(max = 580.dp).fillMaxWidth()) {
@@ -114,16 +107,14 @@ fun EntryScreen(
                 IconButton(enabled = !busy, onClick = goBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
                 }
-                Column(Modifier.weight(1f)) {
-                    Kicker(if (isIncome) "Income voucher" else "Expense receipt", color = colors.secondary)
-                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                }
-                Detective(Modifier.size(64.dp), if (isIncome) Mood.HAPPY else Mood.CURIOUS)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                Icon(if (isIncome) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast, null,
+                    Modifier.size(30.dp), tint = if (isIncome) colors.primary else colors.secondary)
             }
-            Paper(Modifier.fillMaxWidth(), receipt = true) {
+            Column(Modifier.fillMaxWidth()) {
                 AmountPanel(amount, !busy, submitted && paise == null, isIncome) { amount = it }
                 Column(
-                    Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 22.dp),
+                    Modifier.padding(top = 20.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (isIncome) {
@@ -148,7 +139,7 @@ fun EntryScreen(
                         onClick = { focus.clearFocus(); showPicker = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         enabled = !busy,
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.primaryContainer,
                             contentColor = colors.onPrimaryContainer)
                     ) {
@@ -185,9 +176,9 @@ fun EntryScreen(
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("entry_save"),
                         enabled = !busy,
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isIncome) categoryWash(null) else Gold,
+                            containerColor = if (isIncome) Mint else Periwinkle,
                             contentColor = Ink
                         )
                     ) {
@@ -282,52 +273,40 @@ private fun SectionRule(title: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Kicker(title)
         Spacer(Modifier.width(9.dp))
-        Perforation(Modifier.weight(1f))
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant.copy(.6f))
     }
 }
 
-/** A hand-engraved currency panel. Amounts remain plain decimal strings during editing. */
 @Composable
 private fun AmountPanel(
     amount: String, enabled: Boolean, invalid: Boolean, income: Boolean, onChange: (String) -> Unit
 ) {
-    val tint = if (income) categoryWash(null) else Gold
+    val tint = if (income) Mint else Periwinkle
     val type = MaterialTheme.typography
-    Box(Modifier.fillMaxWidth().background(Color(0xFF14362C)).clipToBounds()) {
-        Canvas(Modifier.matchParentSize()) {
-            val radius = size.height * .54f
-            val centre = Offset(size.width - radius * .52f, size.height * .73f)
-            repeat(18) { turn ->
-                rotate(turn * 10f, centre) {
-                    drawOval(tint.copy(.18f), centre - Offset(radius, radius * .48f),
-                        androidx.compose.ui.geometry.Size(radius * 2f, radius * .96f), style = Stroke(.65.dp.toPx()))
-                }
-            }
-        }
-        Column(Modifier.padding(8.dp).border(1.dp, tint.copy(.5f)).padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Amount in INR", Modifier.weight(1f), Cream)
-                FileStamp(if (income) "Credit" else "Debit", color = tint)
-            }
-            BasicTextField(
-                value = amount, onValueChange = { if (it.length <= 24) onChange(it) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("entry_amount")
-                    .semantics { contentDescription = "Amount in INR" },
-                textStyle = type.displaySmall.copy(color = Cream, fontFeatureSettings = "tnum"),
-                cursorBrush = SolidColor(Gold), enabled = enabled, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                decorationBox = { field ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("₹", style = type.displaySmall, color = tint)
-                        Spacer(Modifier.width(7.dp))
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            if (amount.isEmpty()) Text("0.00", style = type.displaySmall, color = Cream.copy(.65f))
-                            field()
-                        }
+    Column(
+        Modifier.fillMaxWidth().background(Midnight, RoundedCornerShape(18.dp))
+            .padding(horizontal = 18.dp, vertical = 17.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Kicker("Amount in INR", color = if (invalid) Coral else tint)
+        BasicTextField(
+            value = amount, onValueChange = { if (it.length <= 24) onChange(it) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("entry_amount")
+                .semantics { contentDescription = "Amount in INR" },
+            textStyle = type.displayMedium.copy(color = Frost, fontFeatureSettings = "tnum"),
+            cursorBrush = SolidColor(Periwinkle), enabled = enabled, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            decorationBox = { field ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("₹", style = type.displayMedium, color = tint)
+                    Spacer(Modifier.width(7.dp))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (amount.isEmpty()) Text("0.00", style = type.displaySmall, color = Frost.copy(.52f))
+                        field()
                     }
                 }
-            )
-            HorizontalDivider(color = if (invalid) Color(0xFFFF9F8A) else tint.copy(.72f), thickness = if (invalid) 2.dp else 1.dp)
-        }
+            }
+        )
+        HorizontalDivider(color = if (invalid) Coral else tint.copy(.44f))
     }
 }

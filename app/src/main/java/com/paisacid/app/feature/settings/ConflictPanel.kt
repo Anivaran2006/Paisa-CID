@@ -1,11 +1,14 @@
 package com.paisacid.app.feature.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,8 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.paisacid.app.core.design.Kicker
-import com.paisacid.app.core.design.Paper
-import com.paisacid.app.core.design.Perforation
 import com.paisacid.app.core.model.ConflictVersion
 import com.paisacid.app.core.model.Ledger
 import com.paisacid.app.domain.money
@@ -39,14 +40,14 @@ fun ConflictPanel(ledger: Ledger, onResolve: (key: String, keepMine: Boolean) ->
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val title = item.budgetMonth?.let { "Budget · ${it.format(monthLabel)}" } ?: "Transaction"
-    Paper(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(18.dp))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Kicker("Sync conflict  /  ${ledger.conflicts} to review", color = colors.secondary)
             Text(title, Modifier.semantics { heading() }, style = type.headlineSmall)
             Text("This record changed on two devices. Choose which version to keep.", style = type.bodyMedium)
-            Perforation()
+            HorizontalDivider(color = colors.outlineVariant)
             VersionPreview("This phone", "Use phone version", item.local) { decision = true }
-            Perforation()
+            HorizontalDivider(color = colors.outlineVariant)
             VersionPreview("Cloud", "Use cloud version", item.remote) { decision = false }
         }
     }

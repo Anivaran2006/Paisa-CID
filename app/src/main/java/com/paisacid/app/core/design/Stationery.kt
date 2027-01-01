@@ -9,7 +9,8 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -26,14 +27,13 @@ fun YearMonth.caption() = format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
-    val dark = MaterialTheme.colorScheme.background == Cover
-    val stamp = if (dark) Gold else Wax
+    val colors = MaterialTheme.colorScheme
     Row(modifier.clearAndSetSemantics { contentDescription = "Paisa CID" },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("PAISA", style = type.headlineMedium, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
-        Text("CID", Modifier.rotate(-7f).border(1.dp, stamp).padding(2.dp)
-            .background(stamp).padding(horizontal = 5.dp),
-            color = if (dark) Ink else Cream, style = type.titleLarge, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text("PAISA", color = colors.onBackground, style = type.headlineSmall, fontWeight = FontWeight.Black,
+            letterSpacing = (-.7).sp)
+        Text("CID", color = colors.primary, style = type.headlineSmall, fontWeight = FontWeight.Black,
+            letterSpacing = (-.7).sp)
     }
 }
 
@@ -71,14 +71,14 @@ fun Meter(spent: Long, limit: Long, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val color = when {
         spent >= limit -> colors.secondary
-        spent >= limit - limit / 5 -> if (colors.background == Cover) Gold else Color(0xFF96620F)
-        else -> colors.primary
+        spent >= limit - limit / 5 -> if (colors.background == Cover) Periwinkle else Cobalt
+        else -> if (colors.background == Cover) Mint else Cobalt
     }
-    Box(modifier.fillMaxWidth().height(12.dp).semantics {
+    Box(modifier.fillMaxWidth().height(8.dp).semantics {
         progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
         contentDescription = "${money(spent)} spent of ${money(limit)}"
-    }.background(colors.surfaceVariant).border(1.dp, colors.outline)) {
-        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(color).crosshatch())
+    }.clip(CircleShape).background(colors.outlineVariant)) {
+        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(color))
         Box(Modifier.fillMaxWidth(.8f).fillMaxHeight()) {
             Box(Modifier.align(Alignment.CenterEnd).width(2.dp).fillMaxHeight().background(colors.onSurface))
         }

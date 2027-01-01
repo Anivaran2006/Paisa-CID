@@ -4,10 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import com.paisacid.app.core.design.Ink
-import com.paisacid.app.core.design.Gold
+import com.paisacid.app.core.design.Periwinkle
+import com.paisacid.app.core.design.Mint
+import com.paisacid.app.core.design.Cover
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -40,22 +41,24 @@ fun categoryIcon(category: Category?): ImageVector = when (category) {
 }
 
 internal fun categoryWash(category: Category?): Color = when (category) {
-    Category.FOOD -> Color(0xFFF8B36A)
-    Category.TRAVEL -> Color(0xFF8ECBD2)
-    Category.SHOPPING -> Color(0xFFED9B98)
-    Category.EDUCATION -> Color(0xFFC6B5E5)
-    Category.ENTERTAINMENT -> Color(0xFFF0ABCA)
-    Category.BILLS -> Color(0xFFF3CD74)
-    Category.HEALTH -> Color(0xFF95DAB7)
-    Category.OTHER -> Color(0xFFCCC4AB)
-    null -> Color(0xFFBBD991)
+    Category.FOOD -> Color(0xFF7DDCEE)
+    Category.TRAVEL -> Color(0xFF97ABFF)
+    Category.SHOPPING -> Color(0xFFEA9BD7)
+    Category.EDUCATION -> Color(0xFFBFA5FF)
+    Category.ENTERTAINMENT -> Color(0xFF88C1FF)
+    Category.BILLS -> Color(0xFFB7D2E2)
+    Category.HEALTH -> Color(0xFF81D5CD)
+    Category.OTHER -> Color(0xFFB1BBD4)
+    null -> Mint
 }
 
 @Composable
 internal fun CategoryTile(category: Category?, modifier: Modifier = Modifier) {
-    Box(modifier.rotate(-4f).background(categoryWash(category))
-        .border(1.dp, Ink).padding(3.dp), contentAlignment = Alignment.Center) {
-        Icon(categoryIcon(category), null, Modifier.fillMaxSize(), tint = Ink)
+    val tint = categoryWash(category)
+    val dark = MaterialTheme.colorScheme.background == Cover
+    Box(modifier.background(tint.copy(if (dark) .13f else .48f), RoundedCornerShape(11.dp))
+        .padding(7.dp), contentAlignment = Alignment.Center) {
+        Icon(categoryIcon(category), null, Modifier.fillMaxSize(), tint = if (dark) tint else Ink)
     }
 }
 
@@ -73,11 +76,11 @@ internal fun Choice(
 ) {
     val colors = MaterialTheme.colorScheme
     val tint = if (selected) Ink else colors.onSurface
-    val fill = if (selected) Gold else colors.surfaceVariant.copy(.72f)
-    val edge = if (selected) Gold else colors.outlineVariant
+    val fill = if (selected) Periwinkle else colors.surface
+    val edge = if (selected) Periwinkle else colors.outlineVariant.copy(.55f)
     val base = modifier.heightIn(min = 48.dp)
-        .background(fill, RoundedCornerShape(4.dp))
-        .border(1.dp, edge, RoundedCornerShape(4.dp))
+        .background(fill, RoundedCornerShape(12.dp))
+        .border(1.dp, edge, RoundedCornerShape(12.dp))
         .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
     if (category == null) {
         Column(base.padding(vertical = 6.dp, horizontal = 2.dp),
@@ -91,9 +94,10 @@ internal fun Choice(
     } else {
         Row(base.padding(horizontal = 7.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selected) {
-                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(26.dp), tint = Ink)
+                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(23.dp), tint = Ink)
             } else {
-                CategoryTile(category, Modifier.size(26.dp))
+                Icon(categoryIcon(category), null, Modifier.size(23.dp),
+                    tint = if (colors.background == Cover) categoryWash(category) else colors.primary)
             }
             Spacer(Modifier.width(6.dp))
             Text(text, color = tint, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

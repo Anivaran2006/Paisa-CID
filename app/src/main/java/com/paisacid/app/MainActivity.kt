@@ -14,6 +14,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -21,7 +22,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.*
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.*
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.paisacid.app.core.design.*
 import com.paisacid.app.core.model.*
@@ -39,6 +44,8 @@ import com.paisacid.app.feature.auth.AuthScreen
 import com.paisacid.app.feature.budget.BudgetScreen
 import com.paisacid.app.feature.dashboard.Dashboard
 import com.paisacid.app.feature.settings.SettingsScreen
+import com.paisacid.app.feature.split.SplitModel
+import com.paisacid.app.feature.split.SplitRoute
 import com.paisacid.app.feature.transactions.*
 import kotlinx.coroutines.*
 
@@ -82,13 +89,19 @@ class MainActivity : ComponentActivity() {
                         val owner = session.owner
                         when {
                             splash -> Splash { splash = false }
-                            owner == null -> AuthScreen(
-                                session.mode, session.busy, session.error, session.message, session.configured,
-                                session::switch, session::submit, session::local, session::signOut
-                            )
+                            owner == null -> key(session.configured) {
+                                AuthScreen(session.mode, session.busy, session.error, session.message, session.configured,
+                                    session::switch, session::submit, session::signOut, session.registeredEmail,
+                                    onSwitchStorage = if (services.auth.configured) session::switchStorage else null)
+                            }
                             else -> key(owner) {
-                                val ledger = viewModel(key = "book-$owner") { LedgerModel(services, owner) }
-                                Casebook(session, ledger)
+                                val ledger = viewModel(key = "book-$owner") {
+                                    LedgerModel(services, owner, createSavedStateHandle())
+                                }
+                                val split = viewModel(key = "split-$owner") {
+                                    SplitModel(services.splits, owner, services.requests.takeUnless { owner == LedgerRepository.LOCAL })
+                                }
+                                Casebook(session, ledger, split)
                             }
                         }
                     }
@@ -109,7 +122,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Casebook(session: SessionModel, model: LedgerModel) {
+private fun Casebook(session: SessionModel, model: LedgerModel, split: SplitModel) {
     val book by model.book.collectAsStateWithLifecycle()
     val state by model.sync.collectAsStateWithLifecycle(SyncState.WAITING)
     val context = LocalContext.current
@@ -124,12 +137,27 @@ private fun Casebook(session: SessionModel, model: LedgerModel) {
     val holder = rememberSaveableStateHolder()
     val editor = model.editor
     val page = model.page
+    val requests by split.requests.collectAsStateWithLifecycle()
+    val pending = requests.count { it.status != com.paisacid.app.domain.PartStatus.PAID }
+    var offeredInbox by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(page) { host.currentSnackbarData?.dismiss() }
+    LaunchedEffect(pending, page, editor) {
+        if (!offeredInbox && pending > 0 && page == Page.HOME && editor == null) {
+            offeredInbox = true
+            split.openInbox()
+            model.navigate(Page.SPLIT)
+        }
+    }
 
     DisposableEffect(model) { onDispose { if (!(context as? ComponentActivity).isChanging()) model.close() } }
     LifecycleResumeEffect(model) {
         model.updateDate()
         val tick = scope.launch {
-            while (isActive) { delay(30_000); model.updateDate() }
+            while (isActive) {
+                split.refreshInbox()
+                delay(30_000)
+                model.updateDate()
+            }
         }
         onPauseOrDispose { tick.cancel() }
     }
@@ -193,6 +221,7 @@ private fun Casebook(session: SessionModel, model: LedgerModel) {
                                         { model.edit(it.kind, it) })
                                     Page.HISTORY -> HistoryScreen(ledger.entries,
                                         { model.edit(it.kind, it) }, model::delete, { model.edit(Kind.EXPENSE) })
+                                    Page.SPLIT -> SplitRoute(split, active = page == Page.SPLIT)
                                     Page.REPORTS -> Reports(snapshot.report, snapshot.current.month, model::select)
                                     Page.BUDGET -> BudgetScreen(snapshot.current, model.busy) {
                                         model.budget(snapshot.current.month, it)
@@ -203,7 +232,7 @@ private fun Casebook(session: SessionModel, model: LedgerModel) {
                                 }
                             }
                         }
-                        Tabs(page, model::navigate)
+                        Tabs(page, model::navigate, pending)
                     }
                 }
                 SnackbarHost(host, Modifier.align(Alignment.BottomCenter).padding(bottom = 65.dp))
@@ -218,59 +247,73 @@ private fun ComponentActivity?.isChanging() = this?.isChangingConfigurations == 
 @Composable
 private fun Header(status: String, page: Page, local: Boolean, conflict: Boolean, onSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == Cover
-    val accent = if (dark) Gold else Wax
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale > 350) {
-            CoinSeal(Modifier.size(34.dp).rotate(-12f))
-            Spacer(Modifier.width(7.dp))
-        }
-        Wordmark()
-        Spacer(Modifier.width(7.dp))
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-            val tint = if (conflict) colors.secondary else colors.onSurfaceVariant
-            Icon(when {
-                conflict -> Icons.Outlined.Warning
-                local -> Icons.Outlined.PhoneAndroid
-                else -> Icons.Outlined.CloudQueue
-            }, null, Modifier.size(15.dp), tint)
-            Spacer(Modifier.width(4.dp))
-            Text(status, style = MaterialTheme.typography.bodySmall, color = tint,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        IconButton(onClick = onSettings) {
-            Icon(if (page == Page.SETTINGS) Icons.Outlined.Close else Icons.Outlined.Settings,
-                if (page == Page.SETTINGS) "Close settings" else "Settings", tint = accent)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = maxWidth.value / LocalDensity.current.fontScale
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (width > 300) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.inspector), null, Modifier.requiredSize(58.dp))
+                }
+                Spacer(Modifier.width(5.dp))
+            }
+            if (width > 235) Wordmark() else Text("CID", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+            Spacer(Modifier.width(8.dp))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End) {
+                val tint = if (conflict) colors.secondary else colors.onSurfaceVariant
+                Icon(when {
+                    conflict -> Icons.Outlined.Warning
+                    local -> Icons.Outlined.PhoneAndroid
+                    else -> Icons.Outlined.CloudQueue
+                }, null, Modifier.size(14.dp), tint)
+                Spacer(Modifier.width(4.dp))
+                Text(status, style = MaterialTheme.typography.bodySmall, color = tint,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(6.dp))
+            IconButton(onClick = onSettings) {
+                Box(Modifier.size(38.dp).background(colors.surface, CircleShape)
+                    .border(1.dp, colors.outlineVariant, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(if (page == Page.SETTINGS) Icons.Outlined.Close else Icons.Outlined.Settings,
+                        if (page == Page.SETTINGS) "Close settings" else "Settings",
+                        modifier = Modifier.size(20.dp), tint = colors.onSurface)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Tabs(page: Page, onChange: (Page) -> Unit) {
+private fun Tabs(page: Page, onChange: (Page) -> Unit, pending: Int) {
     val colors = MaterialTheme.colorScheme
     val items = listOf(
         Triple(Page.HOME, "Home", Icons.Outlined.Home),
         Triple(Page.HISTORY, "History", Icons.AutoMirrored.Outlined.ReceiptLong),
+        Triple(Page.SPLIT, "Split", Icons.AutoMirrored.Outlined.CallSplit),
         Triple(Page.REPORTS, "Reports", Icons.Outlined.QueryStats),
         Triple(Page.BUDGET, "Budget", Icons.Outlined.Savings)
     )
-    val dark = colors.background == Cover
-    HorizontalDivider(color = if (dark) Brass.copy(.65f) else colors.outline)
-    Row(Modifier.fillMaxWidth().background(if (dark) Color(0xFF142620) else colors.surface)
-        .padding(horizontal = 6.dp)) {
+    HorizontalDivider(color = colors.outlineVariant, thickness = .7.dp)
+    Row(Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 4.dp)) {
         items.forEach { (destination, title, image) ->
             val selected = page == destination
-            val ink = if (selected) (if (dark) Gold else Wax) else colors.onSurfaceVariant
-            Column(Modifier.weight(1f).selectable(selected, role = Role.Tab) { onChange(destination) }
+            val tint = if (selected) colors.primary else colors.onSurfaceVariant
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                .selectable(selected, role = Role.Tab) { onChange(destination) }
                 .heightIn(min = 66.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(7.dp))
-                Box(Modifier.rotate(if (selected) -4f else 0f).width(46.dp).height(30.dp)
-                    .background(if (selected) ink else Color.Transparent), contentAlignment = Alignment.Center) {
-                    Icon(image, null, Modifier.size(22.dp), if (selected) colors.background else ink)
-                }
-                Text(title, Modifier.padding(top = 5.dp, bottom = 7.dp), style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = ink)
+                Box(Modifier.width(38.dp).height(3.dp).background(if (selected) tint else Color.Transparent,
+                    RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)))
+                Spacer(Modifier.height(8.dp))
+                if (destination == Page.SPLIT && pending > 0) {
+                    BadgedBox(badge = { Badge { Text(pending.toString()) } }) {
+                        Icon(image, "Incoming payment requests", Modifier.size(24.dp), tint)
+                    }
+                } else Icon(image, null, Modifier.size(24.dp), tint)
+                Text(title, Modifier.padding(top = 5.dp, bottom = 7.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = tint,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
